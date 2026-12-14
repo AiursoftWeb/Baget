@@ -20,7 +20,15 @@ namespace Aiursoft.BaGet.Core
             }
             catch (DbUpdateException)
             {
-                return PackageAddResult.PackageAlreadyExists;
+                // The insert failed. It's only a duplicate if the row is actually there —
+                // e.g. a concurrent writer won the race. Any other failure (lock, constraint)
+                // must surface instead of being reported as "already exists".
+                if (await ExistsAsync(package.Id, package.Version, cancellationToken))
+                {
+                    return PackageAddResult.PackageAlreadyExists;
+                }
+
+                throw;
             }
         }
 

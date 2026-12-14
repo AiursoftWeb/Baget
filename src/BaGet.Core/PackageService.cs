@@ -124,7 +124,11 @@ namespace Aiursoft.BaGet.Core
                         version,
                         result);
 
-                    return result == PackageIndexingResult.Success;
+                    // PackageAlreadyExists means a concurrent request stored this exact
+                    // package between our existence check and the save — the package is
+                    // present locally, which is all MirrorAsync callers need.
+                    return result is PackageIndexingResult.Success
+                        or PackageIndexingResult.PackageAlreadyExists;
                 }
             }
             catch (Exception e)
