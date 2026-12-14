@@ -141,6 +141,31 @@ namespace Aiursoft.BaGet.Core.Tests.Services
             }
 
             [Fact]
+            public async Task ReturnsAlreadyExistsIfAnotherWriterHoldsTheFile()
+            {
+                // Arrange: a concurrent request is mid-write on this path — CreateNew
+                // fails, and the content-compare read fails because the writer's handle
+                // excludes readers.
+                var path = Path.Combine(StorePath, "test.txt");
+
+                Directory.CreateDirectory(Path.GetDirectoryName(path) ?? throw new ArgumentNullException(nameof(path)));
+                await File.WriteAllTextAsync(path, "Hello world", TestContext.Current.CancellationToken);
+
+                StoragePutResult result;
+                await using (var content = StringStream("Hello world"))
+                {
+                    using (var writerHandle = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    {
+                        // Act
+                        result = await _target.PutAsync("test.txt", content, "text/plain", TestContext.Current.CancellationToken);
+                    }
+                }
+
+                // Assert
+                Assert.Equal(StoragePutResult.AlreadyExists, result);
+            }
+
+            [Fact]
             public async Task NoAccessOutsideStorePath()
             {
                 foreach (var path in OutsideStorePathData)

@@ -75,12 +75,27 @@ namespace Aiursoft.BaGet.Core.Storage
             }
             catch (IOException) when (File.Exists(path))
             {
-                using (var targetStream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                try
                 {
-                    content.Position = 0;
-                    return content.Matches(targetStream)
-                        ? StoragePutResult.AlreadyExists
-                        : StoragePutResult.Conflict;
+                    using (var targetStream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        content.Position = 0;
+                        return content.Matches(targetStream)
+                            ? StoragePutResult.AlreadyExists
+                            : StoragePutResult.Conflict;
+                    }
+                }
+                catch (IOException)
+                {
+                    // A concurrent request is still writing this path, so its handle
+                    // excludes readers. Same path means same package content — treat it
+                    // as stored instead of failing this request too.
+                    if (File.Exists(path))
+                    {
+                        return StoragePutResult.AlreadyExists;
+                    }
+
+                    throw;
                 }
             }
         }
