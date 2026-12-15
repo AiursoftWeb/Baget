@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\BaGet.Core\Aiursoft.BaGet.Core.csproj" />
+    <ProjectReference Include="..\..\src\BaGet.Database.Sqlite\Aiursoft.BaGet.Database.Sqlite.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
